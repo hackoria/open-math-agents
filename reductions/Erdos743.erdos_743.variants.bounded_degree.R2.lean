@@ -188,7 +188,7 @@ private lemma r2_tree_deg_le_two_iso_path_from_end :
       dsimp only [toF, invF]
       by_cases hv : v = u
       · subst hv; simp only [↓reduceDIte, Fin.cases_zero]
-      · rw [dif_neg hv]; simp only [Fin.cases_succ, RelIso.symm_apply_apply]
+      · rw [dif_neg hv]; simp only [Fin.cases_succ, Equiv.symm_apply_apply]
     have hright : Function.RightInverse invF toF := by
       intro i
       dsimp only [toF, invF]
@@ -196,7 +196,7 @@ private lemma r2_tree_deg_le_two_iso_path_from_end :
       | zero => simp only [Fin.cases_zero, ↓reduceDIte]
       | succ j =>
         have hne : (φ'.symm j).val ≠ u := (φ'.symm j).2
-        simp only [Fin.cases_succ, dif_neg hne, Subtype.coe_eta, RelIso.apply_symm_apply]
+        simp only [Fin.cases_succ, dif_neg hne, Subtype.coe_eta, Equiv.apply_symm_apply]
     refine ⟨⟨⟨toF, invF, hleft, hright⟩, ?_⟩, ?_⟩
     · intro a b
       dsimp only [Equiv.coe_fn_mk, toF]
@@ -216,7 +216,7 @@ private lemma r2_tree_deg_le_two_iso_path_from_end :
         · intro hadj
           have hbu : b = u' := hu'_uniq b hadj
           have h0 : φ' ⟨b, hb⟩ = 0 := (congrArg φ' (Subtype.ext hbu)).trans hφ0
-          rw [h0]; left; simp only [Fin.val_zero, Fin.val_succ, zero_add]
+          rw [h0]; simp only [Fin.val_zero, Fin.val_succ, zero_add, add_zero, or_false]
       · subst hb
         rw [dif_neg ha, dif_pos rfl, r2_pathGraph_adj_iff]
         constructor
@@ -231,7 +231,7 @@ private lemma r2_tree_deg_le_two_iso_path_from_end :
         · intro hadj
           have hau : a = u' := hu'_uniq a hadj.symm
           have h0 : φ' ⟨a, ha⟩ = 0 := (congrArg φ' (Subtype.ext hau)).trans hφ0
-          rw [h0]; right; simp only [Fin.val_zero, Fin.val_succ, zero_add]
+          rw [h0]; simp only [Fin.val_zero, Fin.val_succ, zero_add, add_zero, or_true]
       · rw [dif_neg ha, dif_neg hb]
         have hstep : (pathGraph (m + 2)).Adj (φ' ⟨a, ha⟩).succ (φ' ⟨b, hb⟩).succ ↔
             (pathGraph (m + 1)).Adj (φ' ⟨a, ha⟩) (φ' ⟨b, hb⟩) := by
@@ -557,7 +557,7 @@ private lemma tree_extract_bare_paths {k r : ℕ} (hk : 2 ≤ k) (G : SimpleGrap
       change ((p v).support.tail.takeWhile (fun x => decide (G.degree x = 2))).length =
         ((p (par v)).support.tail.takeWhile (fun x => decide (G.degree x = 2))).length + 1
       rw [hsupp, hsupp_cons (p (par v)), List.takeWhile_cons]
-      simp only [hdeg, decide_true, ↓reduceIte, List.length_cons, List.tail_cons]
+      simp only [hdeg, decide_true, ↓reduceIte, List.length_cons]
     · intro hparND2
       have hdeg : G.degree (par v) ≠ 2 := fun h =>
         hparND2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
@@ -645,7 +645,7 @@ private lemma tree_extract_bare_paths {k r : ℕ} (hk : 2 ≤ k) (G : SimpleGrap
       have h2 := (Finset.mem_filter.mp hv₂.1).2
       omega
     rw [← Finset.card_biUnion hdisj]
-    apply congrArg Finset.card
+    congr 1
     ext v
     simp only [mem_biUnion, mem_range, mem_inter, C, mem_filter]
     constructor
@@ -674,7 +674,7 @@ private lemma tree_extract_bare_paths {k r : ℕ} (hk : 2 ≤ k) (G : SimpleGrap
       have h2 := (Finset.mem_filter.mp hv₂).2
       omega
     rw [← Finset.card_biUnion hdisj]
-    apply congrArg Finset.card
+    congr 1
     ext v
     simp only [mem_biUnion, mem_range, C, mem_filter]
     constructor
@@ -1589,7 +1589,7 @@ private lemma exists_quasirandom_graph (ε : ℝ) (hε : 0 < ε) :
         have hset : (Finset.univ.filter (fun w : Fin n => w ≠ u ∧ w ≠ v)) =
             (Finset.univ.erase u).erase v := by
           ext w
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_comm]
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true, and_comm]
         rw [Fintype.card_subtype, hset, Finset.card_erase_of_mem, Finset.card_erase_of_mem (Finset.mem_univ u),
           Finset.card_univ, Fintype.card_fin]
         · omega
@@ -1691,12 +1691,10 @@ private lemma exists_quasirandom_graph (ε : ℝ) (hε : 0 < ε) :
     apply Finset.mem_union_left
     refine Finset.mem_biUnion.mpr ⟨v, Finset.mem_univ v, ?_⟩
     simp only [badDeg, Finset.mem_filter, Finset.mem_univ, true_and]
-    have hdeg_eq : ∀ inst₁ inst₂,
-        @SimpleGraph.degree (Fin n) (mkG ω) v inst₁ = @SimpleGraph.degree (Fin n) (mkG ω) v inst₂ := by
-      intro inst₁ inst₂
+    have hdeg_eq : (mkG ω).degree v = @SimpleGraph.degree (Fin n) (mkG ω) v _ := by
       simp only [SimpleGraph.degree]
       exact congrArg Finset.card (by ext w; simp only [SimpleGraph.mem_neighborFinset])
-    exact lt_of_lt_of_eq hlt (congrArg (fun m : ℕ => |(m : ℝ) - q * (n : ℝ)|) (hdeg_eq _ _))
+    exact lt_of_lt_of_eq hlt (congrArg (fun m : ℕ => |(m : ℝ) - q * (n : ℝ)|) hdeg_eq)
   · intro u v huv
     by_contra hlt
     push Not at hlt
@@ -1704,11 +1702,10 @@ private lemma exists_quasirandom_graph (ε : ℝ) (hε : 0 < ε) :
     apply Finset.mem_union_right
     refine Finset.mem_biUnion.mpr ⟨(u, v), Finset.mem_univ (u, v), ?_⟩
     simp only [badCod, huv, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
-    have hcod_eq : ∀ inst₁ inst₂,
-        (@Finset.filter (Fin n) (fun w : Fin n => (mkG ω).Adj u w ∧ (mkG ω).Adj v w) inst₁ Finset.univ).card =
-        (@Finset.filter (Fin n) (fun w : Fin n => (mkG ω).Adj u w ∧ (mkG ω).Adj v w) inst₂ Finset.univ).card :=
-      fun inst₁ inst₂ => congrArg Finset.card (Finset.filter_congr_decidable _ _ _)
-    exact lt_of_lt_of_eq hlt (congrArg (fun m : ℕ => |(m : ℝ) - q ^ 2 * (n : ℝ)|) (hcod_eq _ _))
+    have hcod_eq : (Finset.univ.filter (fun w : Fin n => (mkG ω).Adj u w ∧ (mkG ω).Adj v w)).card =
+        (@Finset.filter (Fin n) (fun w : Fin n => (mkG ω).Adj u w ∧ (mkG ω).Adj v w) _ Finset.univ).card :=
+      congrArg Finset.card (Finset.filter_congr_decidable _ _ _)
+    exact lt_of_lt_of_eq hlt (congrArg (fun m : ℕ => |(m : ℝ) - q ^ 2 * (n : ℝ)|) hcod_eq)
 
 /-- Complement quasirandomness: if `G` has degrees within `q * n ± ε * n` and 2-codegrees
 within `q^2 * n ± ε * n`, then `Gᶜ` has degrees within `(1 - q) * n ± (ε * n + 1)` and
@@ -1801,27 +1798,25 @@ private lemma compl_quasirandom {n : ℕ} (G : SimpleGraph (Fin n)) (q ε : ℝ)
     have hA_card : (A.card : ℝ) = (G.degree u : ℝ) - if G.Adj u v then 1 else 0 := by
       rw [hA_eq]
       by_cases hadj : G.Adj u v
-      · have hv_mem : v ∈ G.neighborFinset u := by rw [SimpleGraph.mem_neighborFinset]; exact hadj
+      · have hv_mem : v ∈ G.neighborFinset u := SimpleGraph.mem_neighborFinset.mpr hadj
         have hpos : 1 ≤ G.degree u := by
           rw [SimpleGraph.degree]
           exact Finset.one_le_card.mpr ⟨v, hv_mem⟩
         rw [Finset.card_erase_of_mem hv_mem, ← SimpleGraph.degree, Nat.cast_sub hpos]
         simp only [hadj, ↓reduceIte, Nat.cast_one]
-      · have hv_nmem : v ∉ G.neighborFinset u := by rw [SimpleGraph.mem_neighborFinset]; exact hadj
+      · have hv_nmem : v ∉ G.neighborFinset u := fun h => hadj (SimpleGraph.mem_neighborFinset.mp h)
         rw [Finset.erase_eq_of_notMem hv_nmem, ← SimpleGraph.degree]
         simp only [hadj, ↓reduceIte, sub_zero]
     have hB_card : (B.card : ℝ) = (G.degree v : ℝ) - if G.Adj u v then 1 else 0 := by
       rw [hB_eq]
       by_cases hadj : G.Adj u v
-      · have hu_mem : u ∈ G.neighborFinset v := by rw [SimpleGraph.mem_neighborFinset]; exact hadj.symm
+      · have hu_mem : u ∈ G.neighborFinset v := SimpleGraph.mem_neighborFinset.mpr hadj.symm
         have hpos : 1 ≤ G.degree v := by
           rw [SimpleGraph.degree]
           exact Finset.one_le_card.mpr ⟨u, hu_mem⟩
         rw [Finset.card_erase_of_mem hu_mem, ← SimpleGraph.degree, Nat.cast_sub hpos]
         simp only [hadj, ↓reduceIte, Nat.cast_one]
-      · have hu_nmem : u ∉ G.neighborFinset v := by
-          rw [SimpleGraph.mem_neighborFinset]
-          exact fun h => hadj h.symm
+      · have hu_nmem : u ∉ G.neighborFinset v := fun h => hadj (SimpleGraph.mem_neighborFinset.mp h).symm
         rw [Finset.erase_eq_of_notMem hu_nmem, ← SimpleGraph.degree]
         simp only [hadj, ↓reduceIte, sub_zero]
     have hn2 : 2 ≤ n := by
