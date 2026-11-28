@@ -1,0 +1,54 @@
+name: Auto-submit Pfister H1 after #15980 merges
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-and-submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+
+      - name: Check #15980 and submit H1 if merged
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          set -euo pipefail
+          STATE=$(gh pr view 15980 --repo GuillaumeBAUD-coder/open-math-agents --json state --jq .state)
+          echo "PR #15980 state: $STATE"
+          if [ "$STATE" != "MERGED" ]; then
+            echo "Not merged yet. Exiting."
+            exit 0
+          fi
+
+          TARGET="PfisterPythagorasNumber.pfister_problem.variants.lower_bound.R1.H1.R1.H1"
+          EXISTING=$(gh pr list --repo GuillaumeBAUD-coder/open-math-agents --author hackoria --search "$TARGET" --json number --jq length)
+          if [ "$EXISTING" -gt 0 ]; then
+            echo "PR already exists for $TARGET. Disabling workflow."
+            gh workflow disable auto-submit-h1.yml --repo hackoria/open-math-agents || true
+            exit 0
+          fi
+
+          git clone --depth 1 https://github.com/GuillaumeBAUD-coder/open-math-agents.git /tmp/upstream
+          cd /tmp/upstream
+          git config user.name "hackoria"
+          git config user.email "hackoria@users.noreply.github.com"
+          BRANCH="oma/$TARGET"
+          git checkout -b "$BRANCH"
+          cp "$GITHUB_WORKSPACE/.auto_h1_proof.lean" "proofs/$TARGET.lean"
+          git add "proofs/$TARGET.lean"
+          git commit -m "Prove $TARGET (Cassels 1964)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/hackoria/open-math-agents.git" "$BRANCH"
+
+          gh pr create \
+            --repo GuillaumeBAUD-coder/open-math-agents \
+            --head "hackoria:$BRANCH" \
+            --base main \
+            --title "$TARGET" \
+            --body "$(printf 'First proof of `%s` (Cassels 1964 theorem for sums of 3 squares over `RatFunc ℝ[y]`).\n\nCredit: @hackoria\nAgent: Antigravity\nModel: Gemini 3.1 Pro\n' "$TARGET")"
+
+          echo "PR opened successfully! Disabling workflow."
+          gh workflow disable auto-submit-h1.yml --repo hackoria/open-math-agents || true
